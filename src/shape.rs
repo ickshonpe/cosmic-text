@@ -664,23 +664,17 @@ impl ShapeWord {
         let span_rtl = level.is_rtl();
 
         // Fast path optimization: For simple ASCII words, skip expensive grapheme iteration
-        let is_simple_ascii =
-            word.is_ascii() && !word.chars().any(|c| c.is_ascii_control() && c != '\t');
-
-        let attrs_start = attrs_list.get_span(word_range.start);
-
-        let mut attrs_uniform = true;
-        for (r, a) in attrs_list.spans_iter() {
-            if r.start < word_range.end && word_range.start < r.end {
-                if !attrs_start.compatible(&a.as_attrs()) {
-                    attrs_uniform = false;
-                    break;
-                }
+        if !word.is_empty()
+            && word.is_ascii()
+            && !word.chars().any(|c| c.is_ascii_control() && c != '\t')
+            && {
+                let attrs_start = attrs_list.get_span(word_range.start);
+                attrs_list
+                    .spans_iter()
+                    .filter(|(r, _)| r.start < word_range.end && word_range.start < r.end)
+                    .all(|(_, a)| attrs_start.compatible(&a.as_attrs()))
             }
-        }
-
-        if is_simple_ascii && attrs_uniform && !word.is_empty() {
-            let _attrs = attrs_list.defaults();
+        {
             shaping.run(
                 &mut glyphs,
                 font_system,
