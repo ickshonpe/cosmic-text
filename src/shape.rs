@@ -667,7 +667,19 @@ impl ShapeWord {
         let is_simple_ascii =
             word.is_ascii() && !word.chars().any(|c| c.is_ascii_control() && c != '\t');
 
-        if is_simple_ascii && !word.is_empty() {
+        let attrs_start = attrs_list.get_span(word_range.start);
+
+        let mut attrs_uniform = true;
+        for (r, a) in attrs_list.spans_iter() {
+            if r.start < word_range.end && word_range.start < r.end {
+                if !attrs_start.compatible(&a.as_attrs()) {
+                    attrs_uniform = false;
+                    break;
+                }
+            }
+        }
+
+        if is_simple_ascii && attrs_uniform && !word.is_empty() {
             let _attrs = attrs_list.defaults();
             shaping.run(
                 &mut glyphs,
